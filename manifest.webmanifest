@@ -1,0 +1,17 @@
+{
+  "name": "Tupi Planner",
+  "short_name": "Tupi",
+  "description": "Organize sua semana de segunda a domingo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#efeefb",
+  "theme_color": "#efeefb",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
