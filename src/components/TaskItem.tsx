@@ -29,6 +29,7 @@ interface TaskItemProps {
   onCancel: (id: string) => void;
   onEdit: (task: Task) => void;
   onRemove: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onStart: () => void;
   onPause: () => void;
   onFinishEarly: () => void;
@@ -67,6 +68,7 @@ export function TaskItem({
   onCancel,
   onEdit,
   onRemove,
+  onDuplicate,
   onStart,
   onPause,
   onFinishEarly,
@@ -385,6 +387,19 @@ export function TaskItem({
           title="Editar"
         >
           ✎
+        </button>
+
+        <button
+          type="button"
+          className="task-duplicate"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDuplicate(task.id);
+          }}
+          aria-label="Duplicar"
+          title="Duplicar"
+        >
+          ⧉
         </button>
 
         <button

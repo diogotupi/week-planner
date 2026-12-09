@@ -10,7 +10,6 @@ import { LeroLeroBar } from './LeroLeroBar';
 import { OvertimePrompt } from './OvertimePrompt';
 import { RecurringTasksModal } from './RecurringTasksModal';
 import { SettingsModal } from './SettingsModal';
-import { StreaksPanel } from './StreaksPanel';
 import {
   playTaskFinishedSound,
   playTaskNotificationSound,
@@ -48,6 +47,7 @@ export function WeekPlanner({
     completeTaskOvertime,
     resetTaskCompletionForToday,
     removeTask,
+    duplicateTask,
     removeTaskGroup,
     setRecurringDays,
     setRecurringWeekly,
@@ -65,11 +65,6 @@ export function WeekPlanner({
     preferences,
     setPreferences,
     weekViewMode,
-    streaks,
-    addStreak,
-    markStreakSuccess,
-    markStreakFail,
-    removeStreak,
   } = useTasks(username);
 
   const [overtimePromptTaskId, setOvertimePromptTaskId] = useState<string | null>(null);
@@ -344,15 +339,6 @@ export function WeekPlanner({
         )}
       </header>
 
-      <StreaksPanel
-        streaks={streaks}
-        todayKey={todayKey}
-        onAdd={addStreak}
-        onSuccess={markStreakSuccess}
-        onFail={markStreakFail}
-        onRemove={removeStreak}
-      />
-
       <div className="days-grid-wrapper" ref={daysGridRef}>
         <div className="days-grid">
           {ALL_DAYS.map((day) => (
@@ -373,6 +359,7 @@ export function WeekPlanner({
               onToggle={handleToggle}
               onCancel={handleCancel}
               onRemove={handleRemove}
+              onDuplicate={duplicateTask}
               onMoveTask={handleMoveTask}
               onDragStart={setDraggingTaskId}
               onDragEnd={() => {

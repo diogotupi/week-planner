@@ -1,5 +1,6 @@
 import {
   clearAuthToken,
+  getAuthToken,
   isSyncEnabled,
   setAuthToken,
 } from './lib/api';
@@ -66,12 +67,20 @@ export async function signIn(
         body: JSON.stringify({ username, password }),
       });
 
-      if (response.ok) {
-        const data = (await response.json()) as { token: string };
-        setAuthToken(data.token);
+      if (!response.ok) {
+        if (response.status === 401) {
+          return { user: null, error: 'Login ou senha incorretos.' };
+        }
+        return { user: null, error: 'Não foi possível conectar. Tenta de novo.' };
       }
+
+      const data = (await response.json()) as { token: string };
+      if (!data.token) {
+        return { user: null, error: 'Não foi possível conectar. Tenta de novo.' };
+      }
+      setAuthToken(data.token);
     } catch {
-      // Sem API (ex: GitHub Pages) — continua só com localStorage
+      return { user: null, error: 'Não foi possível conectar. Tenta de novo.' };
     }
   }
 
@@ -85,5 +94,11 @@ export async function signOut(): Promise<void> {
 }
 
 export async function restoreSession(): Promise<string | null> {
-  return getSession();
+  const session = getSession();
+  if (!session) return null;
+  if (isSyncEnabled() && !getAuthToken()) {
+    clearSession();
+    return null;
+  }
+  return session;
 }

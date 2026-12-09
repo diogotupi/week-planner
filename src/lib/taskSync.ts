@@ -2,13 +2,13 @@ import type {
   DayOfWeek,
   LeroLeroState,
   Streak,
-  StreakCheckInResult,
-  StreakStatus,
   Task,
   TaskTimerState,
   UserPreferences,
 } from '../types';
 import { DEFAULT_USER_PREFERENCES } from '../types';
+import { mergeStreaks, normalizeStreaks } from './streaks';
+import { mergePlannerTasks } from './taskMerge';
 import {
   applyMissedMidnightRollovers,
   assignLegacyGroupIds,
@@ -57,66 +57,7 @@ export function normalizeUserPreferences(raw: unknown): UserPreferences {
   };
 }
 
-function normalizeStreak(raw: unknown): Streak | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const s = raw as Partial<Streak>;
-  if (typeof s.id !== 'string' || typeof s.title !== 'string') return null;
-  const targetDays = typeof s.targetDays === 'number' ? Math.max(1, Math.floor(s.targetDays)) : 0;
-  if (targetDays < 1) return null;
-  const status: StreakStatus = s.status === 'completed' ? 'completed' : 'active';
-  const lastCheckInResult: StreakCheckInResult | null =
-    s.lastCheckInResult === 'success' || s.lastCheckInResult === 'fail'
-      ? s.lastCheckInResult
-      : null;
-  return {
-    id: s.id,
-    title: s.title.trim() || 'Objetivo',
-    targetDays,
-    completedDays:
-      typeof s.completedDays === 'number' ? Math.max(0, Math.floor(s.completedDays)) : 0,
-    status,
-    lastCheckInDate: typeof s.lastCheckInDate === 'string' ? s.lastCheckInDate : null,
-    lastCheckInResult,
-    createdDateKey: typeof s.createdDateKey === 'string' ? s.createdDateKey : getDateKey(),
-    completedDateKey: typeof s.completedDateKey === 'string' ? s.completedDateKey : undefined,
-  };
-}
-
-export function normalizeStreaks(raw: unknown): Streak[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map(normalizeStreak).filter((s): s is Streak => s !== null);
-}
-
-function mergeStreaks(local: Streak[], remote: Streak[]): Streak[] {
-  const byId = new Map<string, Streak>();
-  for (const streak of remote) byId.set(streak.id, streak);
-  for (const streak of local) {
-    const existing = byId.get(streak.id);
-    if (!existing) {
-      byId.set(streak.id, streak);
-      continue;
-    }
-    // Prefer the one with more progress / completed status
-    if (streak.status === 'completed' && existing.status !== 'completed') {
-      byId.set(streak.id, streak);
-    } else if (
-      streak.status === existing.status &&
-      streak.completedDays > existing.completedDays
-    ) {
-      byId.set(streak.id, streak);
-    } else if (
-      streak.lastCheckInDate &&
-      (!existing.lastCheckInDate || streak.lastCheckInDate > existing.lastCheckInDate)
-    ) {
-      byId.set(streak.id, streak);
-    }
-  }
-  return Array.from(byId.values()).sort((a, b) =>
-    a.createdDateKey === b.createdDateKey
-      ? a.title.localeCompare(b.title, 'pt-BR')
-      : a.createdDateKey.localeCompare(b.createdDateKey),
-  );
-}
+export { normalizeStreaks };
 
 // Mantém a chave antiga ("strikes") para não perder dados já salvos.
 function streaksStorageKey(username: string) {
@@ -182,7 +123,7 @@ function normalizeTasks(raw: unknown): Task[] {
   return assignSortOrders(assignLegacyGroupIds((raw as Task[]).map(migrateTask)));
 }
 
-function loadLocalPlannerData(username: string): PlannerData {
+export function loadLocalPlannerData(username: string): PlannerData {
   const todayKey = getDateKey();
   let tasks: Task[] = [];
   let leroLero = emptyLeroLero(todayKey);
@@ -204,9 +145,13 @@ function loadLocalPlannerData(username: string): PlannerData {
     preferences = { ...DEFAULT_USER_PREFERENCES };
   }
 
+  let streaksFromDedicated = false;
   try {
     const rawStreaks = localStorage.getItem(streaksStorageKey(username));
-    if (rawStreaks) streaks = normalizeStreaks(JSON.parse(rawStreaks));
+    if (rawStreaks !== null) {
+      streaks = normalizeStreaks(JSON.parse(rawStreaks));
+      streaksFromDedicated = true;
+    }
   } catch {
     streaks = [];
   }
@@ -230,7 +175,7 @@ function loadLocalPlannerData(username: string): PlannerData {
       if (parsed.preferences) {
         preferences = normalizeUserPreferences(parsed.preferences);
       }
-      if (parsed.strikes) {
+      if (Array.isArray(parsed.strikes) && !streaksFromDedicated) {
         streaks = normalizeStreaks(parsed.strikes);
       }
       if (parsed.lastDateKey && parsed.lastDateKey !== todayKey) {
@@ -303,7 +248,7 @@ function reconcilePlannerData(
       ? (remoteLeroLero as LeroLeroState).dateKey
       : null;
 
-  let tasks = remoteTasks.length > 0 ? remoteTasks : local.tasks;
+  let tasks = mergePlannerTasks(local.tasks, remoteTasks);
   const lastActiveDateKey = remoteDateKey ?? local.leroLero.dateKey;
 
   if (lastActiveDateKey && lastActiveDateKey !== todayKey) {
@@ -387,14 +332,18 @@ export async function fetchPlannerData(username: string): Promise<PlannerData> {
   }
 }
 
-export async function savePlannerData(username: string, data: PlannerData): Promise<void> {
+export function persistPlannerDataLocally(username: string, data: PlannerData): PlannerData {
   const scheduledTasks = getTodayScheduledTasks(data.tasks);
   const payload: PlannerData = {
     ...data,
     leroLero: snapshotLeroLero(data.leroLero, scheduledTasks),
   };
-
   cacheLocal(username, payload);
+  return payload;
+}
+
+export async function savePlannerData(username: string, data: PlannerData): Promise<void> {
+  const payload = persistPlannerDataLocally(username, data);
 
   if (!isSyncEnabled()) return;
 

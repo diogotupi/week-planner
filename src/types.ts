@@ -61,6 +61,9 @@ export interface Streak {
   lastCheckInResult: StreakCheckInResult | null;
   createdDateKey: string;
   completedDateKey?: string;
+  /** Tombstone: a exclusão precisa sobreviver ao merge local/remoto. */
+  deleted?: boolean;
+  deletedAt?: number;
 }
 
 export interface LeroLeroState {

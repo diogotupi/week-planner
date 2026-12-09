@@ -19,6 +19,32 @@ const ALL_DAYS: DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
 
 const DAY_SHORT = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
+export function buildTaskInput(input: {
+  text: string;
+  days: Iterable<DayOfWeek>;
+  weekly: boolean;
+  timeOption: TimeOption;
+  durationHours: string;
+  durationMinutes: string;
+  startTime: string;
+  endTime: string;
+}): NewTaskInput | null {
+  if (!input.text.trim() || input.timeOption === null) return null;
+  const days = Array.from(input.days).sort((a, b) => a - b);
+  if (!days.length) return null;
+  if (input.timeOption === 'schedule' && input.startTime >= input.endTime) return null;
+  return {
+    text: input.text.trim(),
+    days,
+    weekly: input.weekly,
+    timeMode: input.timeOption,
+    duration: input.timeOption === 'duration'
+      ? `${input.durationHours}:${input.durationMinutes.padStart(2, '0')}`
+      : undefined,
+    startTime: input.timeOption === 'schedule' ? input.startTime : undefined,
+    endTime: input.timeOption === 'schedule' ? input.endTime : undefined,
+  };
+}
 function parseDuration(duration?: string) {
   const [hours = '0', minutes = '30'] = (duration ?? '0:30').split(':');
   return { hours, minutes: minutes.padStart(2, '0') };
@@ -73,19 +99,17 @@ export function AddTaskModal({
     timeOption !== null &&
     (timeOption !== 'schedule' || startTime < endTime);
 
-  function buildInput(): NewTaskInput {
-    return {
-      text: text.trim(),
-      days: Array.from(selectedDays).sort((a, b) => a - b),
+  function buildInput(): NewTaskInput | null {
+    return buildTaskInput({
+      text,
+      days: selectedDays,
       weekly,
-      timeMode: timeOption!,
-      duration:
-        timeOption === 'duration'
-          ? `${durationHours}:${durationMinutes.padStart(2, '0')}`
-          : undefined,
-      startTime: timeOption === 'schedule' ? startTime : undefined,
-      endTime: timeOption === 'schedule' ? endTime : undefined,
-    };
+      timeOption,
+      durationHours,
+      durationMinutes,
+      startTime,
+      endTime,
+    });
   }
 
   function applyUpdate(scope: UpdateScope) {
@@ -99,6 +123,7 @@ export function AddTaskModal({
     if (!canSubmit || timeOption === null) return;
 
     const input = buildInput();
+    if (!input) return;
 
     if (isEditing && task && onUpdate) {
       if (hasSiblings) {

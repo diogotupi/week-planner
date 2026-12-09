@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchPlannerData, savePlannerData } from '../lib/taskSync';
+import { duplicateTaskInList } from '../lib/duplicateTask';
+import { markStreakDeleted, visibleStreaks } from '../lib/streaks';
+import { fetchPlannerData, persistPlannerDataLocally, savePlannerData } from '../lib/taskSync';
 import { saveDayStats } from '../lib/dayStatsSync';
 import type {
   DayOfWeek,
@@ -83,23 +85,48 @@ export function useTasks(username: string) {
     };
   }, [username]);
 
+  const plannerPayload = { tasks, leroLero, taskTimer, preferences, streaks };
+  const plannerPayloadRef = useRef(plannerPayload);
+  plannerPayloadRef.current = plannerPayload;
+
   useEffect(() => {
     if (skipSaveRef.current || loading) return;
 
-    const timer = window.setTimeout(() => {
+    persistPlannerDataLocally(username, plannerPayloadRef.current);
+
+    const persistCloud = () => {
       setSyncing(true);
       setSyncError(null);
-
-      savePlannerData(username, { tasks, leroLero, taskTimer, preferences, streaks })
+      return savePlannerData(username, plannerPayloadRef.current)
         .catch(() => {
           setSyncError('Não foi possível sincronizar. Dados salvos localmente.');
         })
         .finally(() => {
           setSyncing(false);
         });
+    };
+
+    const timer = window.setTimeout(() => {
+      void persistCloud();
     }, 400);
 
-    return () => clearTimeout(timer);
+    const flush = () => {
+      window.clearTimeout(timer);
+      void persistCloud();
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+    };
   }, [tasks, leroLero, taskTimer, preferences, streaks, username, loading]);
 
   useEffect(() => {
@@ -142,7 +169,7 @@ export function useTasks(username: string) {
         duration: input.duration,
         startTime: input.startTime,
         endTime: input.endTime,
-        createdWeek: currentWeek,
+        createdWeek: getWeekKey(),
         completedDates: [] as string[],
         cancelledDates: [] as string[],
         incompleteDates: [] as string[],
@@ -170,7 +197,7 @@ export function useTasks(username: string) {
         return [...prev, ...newTasks];
       });
     },
-    [currentWeek],
+    [],
   );
 
   const toggleTask = useCallback((id: string) => {
@@ -300,6 +327,10 @@ export function useTasks(username: string) {
     setTasks((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const duplicateTask = useCallback((id: string) => {
+    setTasks((prev) => duplicateTaskInList(prev, id, getWeekKey(), generateId()));
+  }, []);
+
   /** Remove a tarefa e todas as réplicas dela em outros dias. */
   const removeTaskGroup = useCallback((id: string) => {
     setTasks((prev) => {
@@ -344,7 +375,7 @@ export function useTasks(username: string) {
         duration: task.duration,
         startTime: task.startTime,
         endTime: task.endTime,
-        createdWeek: currentWeek,
+        createdWeek: getWeekKey(),
         completedDates: [] as string[],
         cancelledDates: [] as string[],
         incompleteDates: [] as string[],
@@ -364,7 +395,7 @@ export function useTasks(username: string) {
 
       return [...next, ...newTasks];
     });
-  }, [currentWeek]);
+  }, []);
 
   /** Liga/desliga "toda semana" para a tarefa e suas réplicas. */
   const setRecurringWeekly = useCallback((id: string, weekly: boolean) => {
@@ -379,11 +410,11 @@ export function useTasks(username: string) {
       return prev.map((t) =>
         memberIds.has(t.id)
           ? // Ao desligar weekly, garante que a tarefa continue visível nesta semana
-            { ...t, weekly, createdWeek: weekly ? t.createdWeek : currentWeek }
+            { ...t, weekly, createdWeek: weekly ? t.createdWeek : getWeekKey() }
           : t,
       );
     });
-  }, [currentWeek]);
+  }, []);
 
   const updateTask = useCallback((id: string, input: NewTaskInput, scope: UpdateScope = 'single') => {
     const day = input.days[0];
@@ -557,7 +588,7 @@ export function useTasks(username: string) {
   }, []);
 
   const removeStreak = useCallback((id: string) => {
-    setStreaks((prev) => prev.filter((streak) => streak.id !== id));
+    setStreaks((prev) => markStreakDeleted(prev, id));
   }, []);
 
   return {
@@ -566,7 +597,7 @@ export function useTasks(username: string) {
     setLeroLero,
     taskTimer,
     setTaskTimer,
-    streaks,
+    streaks: visibleStreaks(streaks),
     loading,
     syncing,
     syncError,
@@ -579,6 +610,7 @@ export function useTasks(username: string) {
     completeTaskOvertime,
     resetTaskCompletionForToday,
     removeTask,
+    duplicateTask,
     removeTaskGroup,
     setRecurringDays,
     setRecurringWeekly,

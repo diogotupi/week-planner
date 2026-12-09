@@ -10,6 +10,14 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_SYNC_ENABLED': JSON.stringify(syncEnabled),
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://week-planner-dusky.vercel.app',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     rollupOptions: {
       input: resolve(__dirname, 'index.dev.html'),

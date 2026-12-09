@@ -29,6 +29,7 @@ interface DayColumnProps {
   onToggle: (id: string) => void;
   onCancel: (id: string) => void;
   onRemove: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onMoveTask: (taskId: string, toDay: DayOfWeek, beforeId: string | null) => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
@@ -55,6 +56,7 @@ export function DayColumn({
   onToggle,
   onCancel,
   onRemove,
+  onDuplicate,
   onMoveTask,
   onDragStart,
   onDragEnd,
@@ -191,6 +193,7 @@ export function DayColumn({
               onCancel={onCancel}
               onEdit={setEditingTask}
               onRemove={onRemove}
+              onDuplicate={onDuplicate}
               onStart={() => onStartTask(task.id)}
               onPause={onPauseTask}
               onFinishEarly={() => onFinishEarly(task.id)}
