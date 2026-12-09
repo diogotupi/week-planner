@@ -27,6 +27,10 @@ export function normalizeStreak(raw: unknown): Streak | null {
     status,
     lastCheckInDate: typeof s.lastCheckInDate === 'string' ? s.lastCheckInDate : null,
     lastCheckInResult,
+    lastCheckInAt: typeof s.lastCheckInAt === 'number' ? s.lastCheckInAt : undefined,
+    successDates: Array.isArray(s.successDates)
+      ? s.successDates.filter((date): date is string => typeof date === 'string')
+      : undefined,
     createdDateKey: typeof s.createdDateKey === 'string' ? s.createdDateKey : fallbackDateKey(),
     completedDateKey: typeof s.completedDateKey === 'string' ? s.completedDateKey : undefined,
     deleted: s.deleted === true,
