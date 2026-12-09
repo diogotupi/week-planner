@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isSyncEnabled } from '../lib/api';
 import type { DayOfWeek } from '../types';
+import { DAYS } from '../types';
 import { useTasks } from '../hooks/useTasks';
 import { useTaskTimer } from '../hooks/useTaskTimer';
 import { useLeroLero } from '../hooks/useLeroLero';
 import { PlannerSettingsProvider } from '../context/PlannerSettingsContext';
+import { AddTaskModal } from './AddTaskModal';
 import { DayColumn, type DragTarget } from './DayColumn';
+import { IconCalendar, IconChart, IconLogout, IconPlus, IconRepeat, IconSettings } from './Icons';
 import { LeroLeroBar } from './LeroLeroBar';
 import { OvertimePrompt } from './OvertimePrompt';
 import { RecurringTasksModal } from './RecurringTasksModal';
@@ -16,6 +19,7 @@ import {
   unlockTaskSounds,
 } from '../lib/taskSounds';
 import {
+  getDateForDayOfWeek,
   getTodayDayOfWeek,
   getTaskDurationMinutes,
   isDayFrozen,
@@ -24,6 +28,20 @@ import {
   isTaskEfficient,
 } from '../utils';
 const ALL_DAYS: DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
+const MOBILE_QUERY = '(max-width: 760px)';
+
+function getGreeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 5) return 'Boa madrugada';
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+function formatLongToday(date = new Date()): string {
+  const text = date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 interface WeekPlannerProps {
   username: string;
@@ -73,6 +91,9 @@ export function WeekPlanner({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragTarget, setDragTarget] = useState<DragTarget | null>(null);
   const todayDay = getTodayDayOfWeek();
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(todayDay);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const todayTasks = getTasksForDay(todayDay);
   const onLeroLeroTaskCompletedRef = useRef<(isLastTask?: boolean) => void>(() => {});
 
@@ -211,8 +232,39 @@ export function WeekPlanner({
   const daysGridRef = useRef<HTMLDivElement>(null);
   const hasScrolledToToday = useRef(false);
 
+  function selectDay(day: DayOfWeek) {
+    setSelectedDay(day);
+    if (window.matchMedia(MOBILE_QUERY).matches) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  function handleTouchStart(e: React.TouchEvent) {
+    const touch = e.touches[0];
+    touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  function handleTouchEnd(e: React.TouchEvent) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = e.changedTouches[0];
+    if (!start || !touch || !window.matchMedia(MOBILE_QUERY).matches) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    setSelectedDay((current) => {
+      const next = current + (dx < 0 ? 1 : -1);
+      return (next < 0 || next > 6 ? current : next) as DayOfWeek;
+    });
+  }
+
+  const quickAddDay: DayOfWeek = isDayFrozen(selectedDay, new Date(), weekViewMode)
+    ? todayDay
+    : selectedDay;
+
   useEffect(() => {
     if (loading || hasScrolledToToday.current) return;
+    if (window.matchMedia(MOBILE_QUERY).matches) return;
 
     const todayDay = getTodayDayOfWeek();
     const todayColumn = daysGridRef.current?.querySelector(
@@ -295,31 +347,39 @@ export function WeekPlanner({
     <div className="planner">
       <header className="planner-header">
         <div className="planner-top">
-          <div>
-            <h1 className="planner-title">Tupi Planner</h1>
-            <p className="planner-subtitle">
-              Olá, {displayName}! Organize suas tarefas de segunda a domingo.
-            </p>
+          <div className="planner-heading">
+            <p className="planner-eyebrow">{formatLongToday()}</p>
+            <h1 className="planner-title">
+              {`${getGreeting()}, `}
+              <span className="planner-title-name">{displayName}</span>
+            </h1>
             {isSyncEnabled() && (
-              <p className="sync-status" aria-live="polite">
+              <p className={`sync-status ${syncError ? 'sync-status-error' : ''}`} aria-live="polite">
+                <span className="sync-dot" aria-hidden="true" />
                 {syncing && 'Sincronizando...'}
-                {!syncing && !syncError && 'Sincronizado na nuvem'}
+                {!syncing && !syncError && 'Sincronizado'}
                 {syncError}
               </p>
             )}
           </div>
           <div className="planner-header-actions">
-            <button type="button" className="btn-secondary" onClick={() => setShowRecurring(true)}>
-              Repetidas
+            <button type="button" className="btn-glass" onClick={() => setShowRecurring(true)}>
+              <IconRepeat size={18} /> Repetidas
             </button>
-            <button type="button" className="btn-secondary" onClick={() => setShowSettings(true)}>
-              Configurações
+            <button type="button" className="btn-glass" onClick={onOpenAnalytics}>
+              <IconChart size={18} /> Análise
             </button>
-            <button type="button" className="btn-secondary" onClick={onOpenAnalytics}>
-              Análise
+            <button type="button" className="btn-glass" onClick={() => setShowSettings(true)}>
+              <IconSettings size={18} /> Ajustes
             </button>
-            <button type="button" className="btn-logout" onClick={() => void onLogout()}>
-              Sair
+            <button
+              type="button"
+              className="btn-glass btn-glass-icon"
+              onClick={() => void onLogout()}
+              aria-label="Sair"
+              title="Sair"
+            >
+              <IconLogout size={18} />
             </button>
           </div>
         </div>
@@ -339,12 +399,46 @@ export function WeekPlanner({
         )}
       </header>
 
-      <div className="days-grid-wrapper" ref={daysGridRef}>
+      <nav className="week-strip" aria-label="Dias da semana">
+        {ALL_DAYS.map((day) => {
+          const dayTasks = getTasksForDay(day);
+          const doneCount = dayTasks.filter((task) =>
+            isTaskDoneForDay(task, new Date(), weekViewMode),
+          ).length;
+          const dateKey = getDateForDayOfWeek(day, new Date(), weekViewMode);
+          const allDone = dayTasks.length > 0 && doneCount === dayTasks.length;
+          return (
+            <button
+              key={day}
+              type="button"
+              className={`week-chip ${selectedDay === day ? 'selected' : ''} ${day === todayDay ? 'is-today' : ''} ${isDayFrozen(day, new Date(), weekViewMode) ? 'is-past' : ''}`}
+              onClick={() => selectDay(day)}
+              aria-pressed={selectedDay === day}
+              aria-label={`${DAYS[day]}, ${dayTasks.length} tarefas`}
+            >
+              <span className="week-chip-name">{DAYS[day].slice(0, 3)}</span>
+              <span className="week-chip-date">{Number(dateKey.slice(8))}</span>
+              <span
+                className={`week-chip-dot ${dayTasks.length === 0 ? 'empty' : ''} ${allDone ? 'done' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          );
+        })}
+      </nav>
+
+      <div
+        className="days-grid-wrapper"
+        ref={daysGridRef}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div className="days-grid">
           {ALL_DAYS.map((day) => (
             <DayColumn
               key={day}
               day={day}
+              selected={selectedDay === day}
               tasks={getTasksForDay(day)}
               allTasks={tasks}
               activeTaskId={activeTaskId}
@@ -388,8 +482,48 @@ export function WeekPlanner({
         <footer className="planner-footer">te amo, meu suflezinho de amora ❤️</footer>
       )}
 
+      <nav className="tab-bar" aria-label="Navegação">
+        <button
+          type="button"
+          className={`tab-bar-item ${selectedDay === todayDay ? 'active' : ''}`}
+          onClick={() => selectDay(todayDay)}
+        >
+          <IconCalendar />
+          <span>Hoje</span>
+        </button>
+        <button type="button" className="tab-bar-item" onClick={() => setShowRecurring(true)}>
+          <IconRepeat />
+          <span>Repetidas</span>
+        </button>
+        <button
+          type="button"
+          className="tab-bar-fab"
+          onClick={() => setShowQuickAdd(true)}
+          aria-label={`Adicionar tarefa em ${DAYS[quickAddDay]}`}
+        >
+          <IconPlus size={26} />
+        </button>
+        <button type="button" className="tab-bar-item" onClick={onOpenAnalytics}>
+          <IconChart />
+          <span>Análise</span>
+        </button>
+        <button type="button" className="tab-bar-item" onClick={() => setShowSettings(true)}>
+          <IconSettings />
+          <span>Ajustes</span>
+        </button>
+      </nav>
+
+      {showQuickAdd && (
+        <AddTaskModal
+          initialDay={quickAddDay}
+          onClose={() => setShowQuickAdd(false)}
+          onAdd={addTasks}
+        />
+      )}
+
       {showSettings && (
         <SettingsModal
+          onLogout={() => void onLogout()}
           preferences={preferences}
           onChange={setPreferences}
           onClose={() => setShowSettings(false)}

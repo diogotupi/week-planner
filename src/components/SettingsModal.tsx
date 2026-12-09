@@ -4,6 +4,7 @@ interface SettingsModalProps {
   preferences: UserPreferences;
   onChange: (preferences: UserPreferences) => void;
   onClose: () => void;
+  onLogout?: () => void;
 }
 
 const OPTIONS: {
@@ -25,7 +26,7 @@ const OPTIONS: {
   },
 ];
 
-export function SettingsModal({ preferences, onChange, onClose }: SettingsModalProps) {
+export function SettingsModal({ preferences, onChange, onClose, onLogout }: SettingsModalProps) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
@@ -82,6 +83,11 @@ export function SettingsModal({ preferences, onChange, onClose }: SettingsModalP
         </fieldset>
 
         <div className="modal-actions">
+          {onLogout && (
+            <button type="button" className="btn-secondary settings-logout" onClick={onLogout}>
+              Sair da conta
+            </button>
+          )}
           <button type="button" className="btn-primary" onClick={onClose}>
             Fechar
           </button>

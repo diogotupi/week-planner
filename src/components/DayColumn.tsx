@@ -15,6 +15,7 @@ export interface DragTarget {
 
 interface DayColumnProps {
   day: DayOfWeek;
+  selected?: boolean;
   tasks: Task[];
   allTasks: Task[];
   activeTaskId: string | null;
@@ -42,6 +43,7 @@ interface DayColumnProps {
 
 export function DayColumn({
   day,
+  selected = false,
   tasks,
   allTasks,
   activeTaskId,
@@ -141,7 +143,7 @@ export function DayColumn({
 
   return (
     <section
-      className={`day-column ${isToday ? 'today' : ''} ${frozen ? 'frozen' : ''} ${isColumnTarget ? 'day-column-drag-over' : ''}`}
+      className={`day-column ${selected ? 'is-selected' : ''} ${isToday ? 'today' : ''} ${frozen ? 'frozen' : ''} ${isColumnTarget ? 'day-column-drag-over' : ''}`}
       data-day={day}
     >
       <header className="day-header">
@@ -169,7 +171,7 @@ export function DayColumn({
       >
         {tasks.length === 0 ? (
           <p className={`empty-day ${isColumnTarget ? 'empty-day-drag-over' : ''}`}>
-            {draggingTaskId ? 'Solte aqui' : 'Nenhuma tarefa ainda'}
+            {draggingTaskId ? 'Solte aqui' : frozen ? 'Nada por aqui' : 'Dia livre por enquanto ✨'}
           </p>
         ) : (
           tasks.map((task) => (
