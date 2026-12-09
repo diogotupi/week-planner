@@ -1,5 +1,10 @@
 const TOKEN_KEY = 'week-planner-token';
 
+/** Vazio na Vercel (mesmo domínio); no GitHub Pages aponta para a API da Vercel. */
+export function apiUrl(path: string): string {
+  return `${import.meta.env.VITE_API_BASE ?? ''}${path}`;
+}
+
 export function isSyncEnabled(): boolean {
   return import.meta.env.VITE_SYNC_ENABLED !== 'false';
 }
@@ -32,5 +37,5 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
     headers.set('Content-Type', 'application/json');
   }
 
-  return fetch(path, { ...options, headers });
+  return fetch(apiUrl(path), { ...options, headers });
 }

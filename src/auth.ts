@@ -1,4 +1,5 @@
 import {
+  apiUrl,
   clearAuthToken,
   getAuthToken,
   isSyncEnabled,
@@ -61,7 +62,7 @@ export async function signIn(
 
   if (isSyncEnabled()) {
     try {
-      const response = await fetch('/api/login', {
+      const response = await fetch(apiUrl('/api/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),

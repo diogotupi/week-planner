@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_SYNC_ENABLED: string;
+  readonly VITE_API_BASE?: string;
 }
 
 interface ImportMeta {

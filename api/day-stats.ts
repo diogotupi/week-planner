@@ -1,8 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { handleCors } from './_lib/cors.js';
 import { getUsernameFromRequest } from './_lib/auth.js';
 import { getDb } from './_lib/db.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (handleCors(req, res)) return;
+
   const username = getUsernameFromRequest(req);
   if (!username) {
     res.status(401).json({ error: 'Não autorizado.' });
