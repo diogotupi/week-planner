@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173d33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./agenda.webmanifest">
+<link rel="apple-touch-icon" href="./agenda-192.png">
+<link rel="stylesheet" href="./agenda.css">
+<title>Agenda · Tupi Planner</title>
+<script type="module" src="./agenda.js"></script>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div class="brand"><a href="./">← Tupi Planner</a><span>AGENDA LOCAL</span></div>
+    <h1 id="title">Minha agenda</h1>
+    <p id="subtitle">Organize seus compromissos e marque o que já fez.</p>
+  </header>
+  <div class="toolbar">
+    <nav aria-label="Semanas" id="weeks"></nav>
+    <button type="button" id="import">Importar plano</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <p id="status" role="status"></p>
+  <section id="empty"><h2>Seu plano começa aqui</h2><p>Importe um arquivo de agenda para ver suas semanas. O conteúdo fica neste aparelho e não é enviado para uma conta.</p></section>
+  <section id="days" aria-label="Dias da semana"></section>
+  <footer><p id="note"></p><p>Plano e marcações ficam só neste navegador ou web app. Guarde o arquivo para importar em outro aparelho.</p></footer>
+</main>
+</body>
+</html>
