@@ -10,7 +10,10 @@ export default defineConfig({
   plugins: [react()],
   base: isGithubPages ? '/week-planner/' : '/',
   define: {
-    'import.meta.env.VITE_SYNC_ENABLED': JSON.stringify('true'),
+    // PLANNER_LOCAL=true roda só com localStorage (testes locais sem tocar no banco)
+    'import.meta.env.VITE_SYNC_ENABLED': JSON.stringify(
+      process.env.PLANNER_LOCAL === 'true' ? 'false' : 'true',
+    ),
     'import.meta.env.VITE_API_BASE': JSON.stringify(apiBase),
   },
   server: {

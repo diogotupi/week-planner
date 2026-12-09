@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import type { DayOfWeek, Task } from '../types';
 import { DAYS } from '../types';
 import { formatDuration } from '../utils';
@@ -79,6 +80,7 @@ export function RecurringTasksModal({
   onRemoveAll,
   onClose,
 }: RecurringTasksModalProps) {
+  useEscapeKey(onClose);
   const groups = useMemo(() => buildGroups(tasks), [tasks]);
   const [confirmingRemoveId, setConfirmingRemoveId] = useState<string | null>(null);
 

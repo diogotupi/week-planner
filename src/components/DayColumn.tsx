@@ -6,6 +6,7 @@ import { useWeekViewMode } from '../context/PlannerSettingsContext';
 import { formatColumnDate, getDateForDayOfWeek, isDayFrozen, isDayToday } from '../utils';
 import { AddTaskModal } from './AddTaskModal';
 import { DaySummary } from './DaySummary';
+import { QuickAdd } from './QuickAdd';
 import { TaskItem } from './TaskItem';
 
 export interface DragTarget {
@@ -16,6 +17,8 @@ export interface DragTarget {
 interface DayColumnProps {
   day: DayOfWeek;
   selected?: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   tasks: Task[];
   allTasks: Task[];
   activeTaskId: string | null;
@@ -44,6 +47,8 @@ interface DayColumnProps {
 export function DayColumn({
   day,
   selected = false,
+  collapsed = false,
+  onToggleCollapse,
   tasks,
   allTasks,
   activeTaskId,
@@ -141,6 +146,29 @@ export function DayColumn({
     onDragEnd();
   }
 
+  if (collapsed) {
+    const doneCount = tasks.filter((task) => task.completedDates.includes(columnDate)).length;
+    return (
+      <section className="day-column day-column-collapsed" data-day={day}>
+        <button
+          type="button"
+          className="day-collapsed-btn"
+          onClick={onToggleCollapse}
+          title={`Mostrar ${DAYS[day]}`}
+          aria-label={`Mostrar ${DAYS[day]}, ${tasks.length} tarefas`}
+        >
+          <span className="day-collapsed-date">{Number(columnDate.slice(8))}</span>
+          <span className="day-collapsed-name">{DAYS[day]}</span>
+          {tasks.length > 0 && (
+            <span className="day-collapsed-count">
+              {doneCount}/{tasks.length}
+            </span>
+          )}
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section
       className={`day-column ${selected ? 'is-selected' : ''} ${isToday ? 'today' : ''} ${frozen ? 'frozen' : ''} ${isColumnTarget ? 'day-column-drag-over' : ''}`}
@@ -154,9 +182,20 @@ export function DayColumn({
           </span>
         </div>
         {frozen ? (
-          <span className="frozen-badge" title="Este dia já passou e não pode ser alterado">
-            Congelado
-          </span>
+          onToggleCollapse ? (
+            <button
+              type="button"
+              className="frozen-badge frozen-badge-btn"
+              onClick={onToggleCollapse}
+              title="Recolher este dia"
+            >
+              Congelado ‹
+            </button>
+          ) : (
+            <span className="frozen-badge" title="Este dia já passou e não pode ser alterado">
+              Congelado
+            </span>
+          )
         ) : (
           isToday && <span className="today-badge">Hoje</span>
         )}
@@ -210,13 +249,16 @@ export function DayColumn({
       </div>
 
       {!frozen && (
-        <button
-          type="button"
-          className="add-btn"
-          onClick={() => setShowModal(true)}
-        >
-          + Adicionar tarefa
-        </button>
+        <>
+          <QuickAdd day={day} onAdd={onAdd} onMoreOptions={() => setShowModal(true)} />
+          <button
+            type="button"
+            className="add-btn"
+            onClick={() => setShowModal(true)}
+          >
+            + Adicionar tarefa
+          </button>
+        </>
       )}
 
       {showModal && !frozen && (

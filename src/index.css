@@ -2782,3 +2782,262 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Campo rápido de nova tarefa ── */
+
+.quick-add {
+  margin: 0.35rem 0.65rem 0.75rem;
+}
+
+.quick-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.quick-add-row:hover {
+  border-color: rgba(124, 87, 245, 0.45);
+}
+
+.quick-add-row:focus-within {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 4px rgba(124, 87, 245, 0.12);
+}
+
+.quick-add-plus {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.quick-add-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0.5rem 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  outline: none;
+}
+
+.quick-add-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.quick-add-more {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.quick-add-more:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.quick-add-hint {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  padding: 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.quick-add:focus-within .quick-add-hint {
+  display: flex;
+}
+
+.quick-add-tip {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.quick-add-hint kbd {
+  font-family: var(--font);
+  font-size: 0.65rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--text-secondary);
+}
+
+.day-column .add-btn {
+  display: none;
+}
+
+/* ── Desktop: a semana inteira cabe na tela ── */
+
+@media (min-width: 1100px) {
+  .days-grid-wrapper {
+    overflow-x: visible;
+  }
+
+  .days-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-width: 0;
+    gap: 0.7rem;
+  }
+
+  .planner {
+    max-width: 1880px;
+  }
+}
+
+@media (min-width: 761px) {
+  .day-column {
+    min-height: calc(100dvh - 12.5rem);
+  }
+
+  .day-summary-wake-item {
+    font-size: 0.66rem;
+  }
+}
+
+/* Mouse: alça de arrastar flutua no canto e libera espaço pro texto */
+@media (hover: hover) and (min-width: 761px) {
+  .task-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "check content"
+      ".     actions";
+    padding: 0.65rem 0.6rem 0.45rem 0.65rem;
+  }
+
+  .task-drag-handle {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    opacity: 0;
+  }
+
+  .task-item:hover .task-drag-handle {
+    opacity: 0.7;
+  }
+
+  .task-text {
+    padding-right: 0.9rem;
+    font-size: 0.9rem;
+  }
+
+  .task-checkbox {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (max-width: 760px) {
+  .quick-add {
+    display: none;
+  }
+}
+
+/* ── Dias passados recolhidos (desktop) ── */
+
+@media (min-width: 1100px) {
+  .days-grid {
+    grid-template-columns: var(--week-cols, repeat(7, minmax(0, 1fr)));
+  }
+}
+
+.day-column-collapsed {
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: none;
+}
+
+.day-collapsed-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: inherit;
+  transition: background 0.15s;
+}
+
+.day-collapsed-btn:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.day-collapsed-date {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.day-collapsed-name {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.day-collapsed-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+}
+
+.frozen-badge-btn {
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+}
+
+.frozen-badge-btn:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+/* Resumo do dia mais enxuto no desktop: horários aparecem ao passar o mouse */
+@media (hover: hover) and (min-width: 761px) {
+  .day-summary {
+    padding: 0.45rem 0.75rem;
+  }
+
+  .day-summary-total {
+    margin-bottom: 0;
+  }
+
+  .day-summary-wake {
+    display: none;
+  }
+
+  .day-summary:hover .day-summary-wake {
+    display: flex;
+    margin-top: 0.3rem;
+  }
+}

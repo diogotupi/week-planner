@@ -29,6 +29,7 @@ import {
 } from '../utils';
 const ALL_DAYS: DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
 const MOBILE_QUERY = '(max-width: 760px)';
+const WIDE_QUERY = '(min-width: 1100px)';
 
 function getGreeting(date = new Date()): string {
   const hour = date.getHours();
@@ -93,6 +94,8 @@ export function WeekPlanner({
   const todayDay = getTodayDayOfWeek();
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(todayDay);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [isWide, setIsWide] = useState(() => window.matchMedia(WIDE_QUERY).matches);
+  const [expandedPastDays, setExpandedPastDays] = useState<Set<DayOfWeek>>(() => new Set());
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const todayTasks = getTasksForDay(todayDay);
   const onLeroLeroTaskCompletedRef = useRef<(isLastTask?: boolean) => void>(() => {});
@@ -258,6 +261,30 @@ export function WeekPlanner({
     });
   }
 
+  useEffect(() => {
+    const query = window.matchMedia(WIDE_QUERY);
+    const onChange = () => setIsWide(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  function isCollapsed(day: DayOfWeek): boolean {
+    return isWide && isDayFrozen(day, new Date(), weekViewMode) && !expandedPastDays.has(day);
+  }
+
+  function togglePastDay(day: DayOfWeek) {
+    setExpandedPastDays((prev) => {
+      const next = new Set(prev);
+      if (next.has(day)) next.delete(day);
+      else next.add(day);
+      return next;
+    });
+  }
+
+  const weekColumns = ALL_DAYS.map((day) =>
+    isCollapsed(day) ? '58px' : 'minmax(0, 1fr)',
+  ).join(' ');
+
   const quickAddDay: DayOfWeek = isDayFrozen(selectedDay, new Date(), weekViewMode)
     ? todayDay
     : selectedDay;
@@ -266,15 +293,45 @@ export function WeekPlanner({
     if (loading || hasScrolledToToday.current) return;
     if (window.matchMedia(MOBILE_QUERY).matches) return;
 
-    const todayDay = getTodayDayOfWeek();
-    const todayColumn = daysGridRef.current?.querySelector(
-      `[data-day="${todayDay}"]`,
+    const wrapper = daysGridRef.current;
+    const todayColumn = wrapper?.querySelector<HTMLElement>(
+      `[data-day="${getTodayDayOfWeek()}"]`,
     );
-    if (!todayColumn) return;
+    if (!wrapper || !todayColumn) return;
 
     hasScrolledToToday.current = true;
-    todayColumn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Só rola na horizontal, e só se a semana não couber na tela.
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      wrapper.scrollTo({
+        left: todayColumn.offsetLeft - wrapper.offsetLeft - 16,
+        behavior: 'smooth',
+      });
+    }
   }, [loading]);
+
+  // Atalho: "N" foca o campo de nova tarefa de hoje (desktop).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('.modal-overlay')) return;
+      if (window.matchMedia(MOBILE_QUERY).matches) {
+        e.preventDefault();
+        setShowQuickAdd(true);
+        return;
+      }
+      const input = daysGridRef.current?.querySelector<HTMLInputElement>(
+        `[data-day="${getTodayDayOfWeek()}"] .quick-add-input`,
+      );
+      if (!input) return;
+      e.preventDefault();
+      input.focus();
+      input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   function handleToggle(id: string) {
     if (isTaskOnFrozenDay(id)) return;
@@ -433,12 +490,19 @@ export function WeekPlanner({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div className="days-grid">
+        <div
+          className="days-grid"
+          style={{ '--week-cols': weekColumns } as React.CSSProperties}
+        >
           {ALL_DAYS.map((day) => (
             <DayColumn
               key={day}
               day={day}
               selected={selectedDay === day}
+              collapsed={isCollapsed(day)}
+              onToggleCollapse={
+                isDayFrozen(day, new Date(), weekViewMode) ? () => togglePastDay(day) : undefined
+              }
               tasks={getTasksForDay(day)}
               allTasks={tasks}
               activeTaskId={activeTaskId}

@@ -1,4 +1,6 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import type { DayOfWeek, Task, TimeMode } from '../types';
 import { DAYS } from '../types';
 import type { NewTaskInput, UpdateScope } from '../hooks/useTasks';
@@ -58,6 +60,7 @@ export function AddTaskModal({
   onAdd,
   onUpdate,
 }: AddTaskModalProps) {
+  useEscapeKey(onClose);
   const isEditing = task !== undefined;
   const parsedDuration = parseDuration(task?.duration);
   const siblings = task ? getTasksInGroup(task, allTasks) : [];
@@ -68,7 +71,7 @@ export function AddTaskModal({
     () => new Set(task ? [task.day] : initialDay !== undefined ? [initialDay] : []),
   );
   const [weekly, setWeekly] = useState(task?.weekly ?? false);
-  const [timeOption, setTimeOption] = useState<TimeOption>(task?.timeMode ?? null);
+  const [timeOption, setTimeOption] = useState<TimeOption>(task?.timeMode ?? 'all-day');
   const [durationHours, setDurationHours] = useState(parsedDuration.hours);
   const [durationMinutes, setDurationMinutes] = useState(parsedDuration.minutes);
   const [startTime, setStartTime] = useState(task?.startTime ?? '09:00');
@@ -138,7 +141,8 @@ export function AddTaskModal({
     onClose();
   }
 
-  return (
+  // Portal: colunas com backdrop-filter prenderiam o modal "fixed" dentro delas.
+  return createPortal(
     <div className="modal-overlay" onClick={onClose} role="presentation">
       <div
         className="modal"
@@ -353,6 +357,7 @@ export function AddTaskModal({
         </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

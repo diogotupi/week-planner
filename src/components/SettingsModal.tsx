@@ -1,4 +1,5 @@
 import type { UserPreferences, WeekViewMode } from '../types';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface SettingsModalProps {
   preferences: UserPreferences;
@@ -27,6 +28,7 @@ const OPTIONS: {
 ];
 
 export function SettingsModal({ preferences, onChange, onClose, onLogout }: SettingsModalProps) {
+  useEscapeKey(onClose);
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div

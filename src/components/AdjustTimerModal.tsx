@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { formatMsToTimerInput, formatTotalMinutes, parseTimerInputToMs } from '../utils';
 
@@ -33,7 +34,8 @@ export function AdjustTimerModal({
     onSave(remainingMs);
   }
 
-  return (
+  // Portal: colunas com backdrop-filter prenderiam o modal "fixed" dentro delas.
+  return createPortal(
     <div
       className="overtime-overlay"
       role="dialog"
@@ -92,6 +94,7 @@ export function AdjustTimerModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
